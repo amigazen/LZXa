@@ -98,7 +98,7 @@ Use `a` to create or append to an archive; do not use `c` for that (`c` is conca
 
 ## Version and compatibility
 
-- **CLI banner:** `aLZX 1.21` — command-line compatibility target for LZX 1.21.
+- **CLI banner:** `LZXa 1.21` — command-line compatibility target for LZX 1.21.
 - **Format:** native `.lzx` only. The registered original could also decompress `.lha` / `.lzh`; LZXa does not implement LHA/LZH.
 - **Interchange:** Archives produced by LZXa should extract with original LZX and vice versa for normal and merged groups. Known damaged entries in some legacy archives fail CRC on both tools.
 
@@ -106,11 +106,11 @@ Use `a` to create or append to an archive; do not use `c` for that (`c` is conca
 
 ### What is the difference between LZX, LZXa, and aLZX?
 
-**LZX** is the 1995 Data Compression Technologies product. **LZXa** is the amigazen project name for this reimplementation. The program identifies itself as **LZXa 1.21** on the command line to signal CLI compatibility.
+**LZX** is the 1995 Data Compression Technologies product. **LZXa** is the amigazen project name for this reimplementation. The program identifies itself as **LZXa 1.21** on the command line to signal CLI compatibility. The core function library is referred to as libalzx or simply alzx.
 
 ### Does LZXa replace my old LZX executable?
 
-For `.lzx` archives, yes — use the same commands and options. Rename or install as you prefer; scripts that call `LZX` may need the name `lzx` or a symlink.
+For `.lzx` archives, yes — use the same commands and options. Rename or install as you prefer; scripts that call `LZX` may need the name `lzx` or a symlink on case sensitive filesystems.
 
 ### Why reimplement instead of porting the original?
 
@@ -119,6 +119,76 @@ Original LZX was optimized 68k assembly and commercial/shareware sources not ava
 ### What about multi-volume archives?
 
 Not implemented. Original LZX planned multi-volume support for a later release; LZXa handles single-file `.lzx` archives only.
+
+### What does LZXa not implement from original LZX?
+
+LZXa targets **`.lzx` format compatibility** and a **CLI-compatible front end**. Several registered LZX 1.21 features are omitted or only stubbed so existing scripts and help text keep working.
+
+**Other formats**
+
+- **LHA / LZH decompression** — original LZX could extract `.lha` and `.lzh` archives; LZXa handles native `.lzx` only.
+- **Multi-volume archives** — single-file `.lzx` archives only, as with LZX 1.21 - multi-volume was a planned LZX 2 feature that became... Microsoft .CAB files!
+- **Nested archive compression** (`-Y`) — archive files inside an archive are not recompressed.
+
+**Compression and merge groups**
+
+- **Merge groups on write** — original LZX could pack several small files into one compressed stream (`-M` size limits). LZXa **decodes** merged groups correctly but **writes one stream per file** (no merge grouping when creating archives).
+- **`af` (fast add)** — accepted; behaves like **`a`** (no separate fast-add code path).
+- **`-Qf`** — sets quick compression (`-1`); original LZX also used extra RAM for a faster matcher path.
+
+**Amiga platform integration**
+
+- **Amiga #? wildcards** to be added in a future update
+- **Amiga filenotes** as per-file comments (and **`-f`** to ignore them when adding).
+- **Preserve file attributes** on extract (`-a`), **clear the archive (A) bit** on extract (`-C`), and **set the A bit** beyond the basic `-S` header flag when adding.
+- **Touch extracted files** with archive timestamps (`-E`).
+- **Archive empty directories** (`-e`).
+- **Recursive directory scan** (`-r`) — accepted for script compatibility and implies `-x` when no path mode was given, but LZXa does **not** walk subdirectories; pass explicit file lists or shell wildcards.
+- **Collect archives recursively** (`-R`).
+- **Work directory** override (`-w`).
+- **Asynchronous disk I/O**, **environment-variable defaults**, and **arp.library** wildcard fallbacks on AmigaDOS 1.2/1.3 are all omitted as being unnecessary in 2026.
+
+**No-op command-line options**
+
+These switches are parsed and ignored so LZX 1.21 command lines do not fail. They have no effect in LZXa today:
+
+| Option | Original purpose |
+|--------|------------------|
+| `-a` | Preserve file attributes on extract |
+| `-bi` / `-bo` | Input/output buffer sizes (KB) |
+| `-c` | Confirm overwrites interactively |
+| `-C` | Clear archive (A) bit on extracted files |
+| `-e` | Store empty directories |
+| `-E` | Set extracted file date/time from archive |
+| `-f` | Ignore Amiga filenotes when adding |
+| `-F` | Fast progress display mode |
+| `-k` | Keep partial extractions after errors |
+| `-m` | Disable interactive prompts |
+| `-M` | Limit merged-group size when compressing |
+| `-o` / `-O` | Add only files on/after/before a date |
+| `-p` | Pause after loading |
+| `-P` | Set Exec task priority |
+| `-r` | Recurse into subdirectories *(see above)* |
+| `-R` | Collect `.lzx` archives recursively |
+| `-s` | Add only files without the A bit set |
+| `-U` | Progress update rate (KB) |
+| `-w` | Temporary work directory |
+| `-y` | Store only if compression ratio ≥ *n*% |
+| `-Y` | Compress archive files inside the archive |
+
+**Partially implemented**
+
+| Option / feature | LZXa behaviour |
+|------------------|----------------|
+| `-q` | Quiet console output; a digit suffix (update rate) is accepted but ignored |
+| File comments | Comment fields in `.lzx` are preserved on rewrite; new files are added with an empty comment (no filenote import) |
+| File attributes | Attribute bytes are stored in archive headers; not read from host files on add or applied to extracted files |
+
+**LZXa-only extension**
+
+| Option | Purpose |
+|--------|---------|
+| `-D` | CRC / header debug on stderr (not in original LZX 1.21 help) |
 
 ### Can I contribute?
 

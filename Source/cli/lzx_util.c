@@ -129,18 +129,29 @@ int lzx_path_join(char *out, size_t outsz, const char *dir, const char *name)
 {
     size_t dlen;
     size_t nlen;
+    size_t need;
+    int add_sep;
 
     dlen = strlen(dir);
     nlen = strlen(name);
-    if (dlen + 1 + nlen + 1 > outsz) {
+    add_sep = 0;
+    if (dlen > 0) {
+        /* Amiga volume/device roots end with ':' (e.g. RAM:file, not RAM:/file). */
+        if (dir[dlen - 1] != '/' && dir[dlen - 1] != '\\' && dir[dlen - 1] != ':') {
+            add_sep = 1;
+        }
+    }
+    need = dlen + nlen + 1;
+    if (add_sep) {
+        need++;
+    }
+    if (need > outsz) {
         return 0;
     }
     memcpy(out, dir, dlen);
-    if (dlen > 0 && dir[dlen - 1] != '/' && dir[dlen - 1] != '\\') {
+    if (add_sep) {
         out[dlen] = '/';
         dlen++;
-    } else if (dlen == 0) {
-        dlen = 0;
     }
     memcpy(out + dlen, name, nlen);
     out[dlen + nlen] = '\0';
