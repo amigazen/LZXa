@@ -132,8 +132,21 @@ int lzx_path_join(char *out, size_t outsz, const char *dir, const char *name)
     size_t need;
     int add_sep;
 
-    dlen = strlen(dir);
+    if (!out || !name) {
+        return 0;
+    }
     nlen = strlen(name);
+    /* Amiga has no "./" current-dir prefix; empty or "." means filename only. */
+    if (!dir || dir[0] == '\0' || (dir[0] == '.' && dir[1] == '\0')) {
+        if (nlen + 1 > outsz) {
+            return 0;
+        }
+        memcpy(out, name, nlen + 1);
+        lzx_normalize_slashes(out);
+        return 1;
+    }
+
+    dlen = strlen(dir);
     add_sep = 0;
     if (dlen > 0) {
         /* Amiga volume/device roots end with ':' (e.g. RAM:file, not RAM:/file). */
