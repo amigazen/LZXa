@@ -8,7 +8,6 @@
 
 #include "alzx_internal.h"
 
-#define ALZX_HUFF_MAX_NODES 2048
 #define ALZX_HUFF_MAX_COINS 2048
 
 typedef enum {
@@ -91,6 +90,7 @@ alzx_status alzx_huffman_build_lengths(const alzx_u32 *freqs, size_t n, alzx_u8 
     alzx_huff_coin *packaged;
     alzx_huff_coin *merged;
     size_t m;
+    size_t arena_cap;
     size_t arena_len;
     size_t coin_len;
     size_t merged_len;
@@ -124,8 +124,12 @@ alzx_status alzx_huffman_build_lengths(const alzx_u32 *freqs, size_t n, alzx_u8 
         }
     }
 
-    /* Heap, not stack: ~96 KB of locals breaks m68k (d16,a7) addressing. */
-    arena = (alzx_huff_node *)malloc(ALZX_HUFF_MAX_NODES * sizeof(alzx_huff_node));
+    /*
+     * Package-merge creates at most m leaf nodes plus up to m pair nodes for
+     * each of (max_len - 1) levels.  Heap, not stack: this can be large.
+     */
+    arena_cap = m * (size_t)max_len;
+    arena = (alzx_huff_node *)malloc(arena_cap * sizeof(alzx_huff_node));
     original = (alzx_huff_coin *)malloc(ALZX_HUFF_MAX_COINS * sizeof(alzx_huff_coin));
     coins = (alzx_huff_coin *)malloc(ALZX_HUFF_MAX_COINS * sizeof(alzx_huff_coin));
     packaged = (alzx_huff_coin *)malloc(ALZX_HUFF_MAX_COINS * sizeof(alzx_huff_coin));
@@ -172,6 +176,14 @@ alzx_status alzx_huffman_build_lengths(const alzx_u32 *freqs, size_t n, alzx_u8 
     for (depth = 0; depth < (size_t)max_len - 1; depth++) {
         pair_idx = 0;
         for (i = 0; i + 1 < coin_len; i += 2) {
+            if (arena_len >= arena_cap) {
+                free(merged);
+                free(packaged);
+                free(coins);
+                free(original);
+                free(arena);
+                return ALZX_ERR_NO_MEMORY;
+            }
             arena[arena_len].kind = ALZX_NODE_PAIR;
             arena[arena_len].left = coins[i].node;
             arena[arena_len].right = coins[i + 1].node;
