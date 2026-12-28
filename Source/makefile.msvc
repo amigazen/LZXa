@@ -1,0 +1,70 @@
+# NMake makefile for alzx / lzx using Microsoft Visual C++ 6.0 (VC98)
+#
+# Usage from Source\:
+#   "C:\Program Files (x86)\Microsoft Visual Studio\VC98\Bin\VCVARS32.BAT"
+#   nmake /f makefile.msvc
+#
+# Produces lzx.exe and alzx.lib in Source\.
+
+CC      = cl
+LIBTOOL = lib
+LINK    = link
+
+CPPFLAGS = /nologo /Iinclude /Isrc
+CFLAGS   = /nologo /W3 /O2 /c
+LDFLAGS  = /nologo
+
+CLISRC = cli\lzx.c cli\lzx_parse.c cli\lzx_util.c cli\lzx_cmds.c
+CLIOBJ = cli\lzx.obj cli\lzx_parse.obj cli\lzx_util.obj cli\lzx_cmds.obj
+
+LIBSRC = \
+	src\alzx_error.c \
+	src\alzx_buf.c \
+	src\alzx_const.c \
+	src\alzx_crc32.c \
+	src\alzx_bitio.c \
+	src\alzx_huffman.c \
+	src\alzx_pretree.c \
+	src\alzx_lz77.c \
+	src\alzx_block.c \
+	src\alzx_decoder.c \
+	src\alzx_datetime.c \
+	src\alzx_archive.c
+
+LIBOBJ = \
+	src\alzx_error.obj \
+	src\alzx_buf.obj \
+	src\alzx_const.obj \
+	src\alzx_crc32.obj \
+	src\alzx_bitio.obj \
+	src\alzx_huffman.obj \
+	src\alzx_pretree.obj \
+	src\alzx_lz77.obj \
+	src\alzx_block.obj \
+	src\alzx_decoder.obj \
+	src\alzx_datetime.obj \
+	src\alzx_archive.obj
+
+all: lzx.exe alzx.lib
+
+lzx.exe: $(CLIOBJ) $(LIBOBJ)
+	$(LINK) $(LDFLAGS) /out:$@ $(CLIOBJ) $(LIBOBJ)
+
+alzx.lib: $(LIBOBJ)
+	$(LIBTOOL) /nologo /out:$@ $(LIBOBJ)
+
+{cli}.c{cli}.obj:
+	$(CC) $(CPPFLAGS) $(CFLAGS) /Fo$@ $<
+
+{src}.c{src}.obj:
+	$(CC) $(CPPFLAGS) $(CFLAGS) /Fo$@ $<
+
+cli\lzx.obj: cli\lzx.c include\alzx.h cli\lzx_internal.h
+cli\lzx_parse.obj: cli\lzx_parse.c include\alzx.h cli\lzx_internal.h
+cli\lzx_util.obj: cli\lzx_util.c include\alzx.h cli\lzx_internal.h
+cli\lzx_cmds.obj: cli\lzx_cmds.c include\alzx.h cli\lzx_internal.h
+
+$(LIBOBJ): include\alzx.h src\alzx_internal.h
+
+clean:
+	-del /q $(CLIOBJ) $(LIBOBJ) lzx.exe alzx.lib 2>nul
