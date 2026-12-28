@@ -186,6 +186,9 @@ static void alzx_ensure_hashed(
     size_t p;
     alzx_u32 h;
 
+    if (input_len < ALZX_MIN_MATCH) {
+        return;
+    }
     limit = target + 1;
     if (limit > input_len) {
         limit = input_len;

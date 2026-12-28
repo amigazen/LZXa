@@ -11,10 +11,14 @@
 #include <string.h>
 #include <ctype.h>
 #include <time.h>
-
-#ifndef _WIN32
 #include <sys/stat.h>
+
+#ifdef _WIN32
+#include <direct.h>
+#define LZX_MKDIR(p) _mkdir(p)
+#else
 #include <unistd.h>
+#define LZX_MKDIR(p) mkdir((p), 0755)
 #endif
 
 #include "lzx_internal.h"
@@ -202,13 +206,13 @@ int lzx_mkpath(const char *path)
     for (p = buf + 1; *p; p++) {
         if (*p == '/') {
             *p = '\0';
-            if (mkdir(buf, 0755) != 0) {
+            if (LZX_MKDIR(buf) != 0) {
                 /* may already exist */
             }
             *p = '/';
         }
     }
-    if (mkdir(buf, 0755) != 0) {
+    if (LZX_MKDIR(buf) != 0) {
         /* may already exist */
     }
     free(buf);
